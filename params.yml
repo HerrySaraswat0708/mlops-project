@@ -1,0 +1,9 @@
+data_processing:
+  test_split_ratio: 0.2
+  random_state: 42
+
+training:
+  model_name: ElasticNet 
+  alpha: 0.1
+  l1_ratio: 0.1
+  random_state: 42

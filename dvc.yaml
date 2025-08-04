@@ -1,0 +1,34 @@
+stages:
+  process_data:
+    cmd: python src/data_processing.py
+    deps:
+      - src/data_processing.py
+      - data/raw/housing.csv
+    params:
+      - data_processing.test_split_ratio
+      - data_processing.random_state
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  train_model:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - data/processed/train.csv
+    params:
+      - training.alpha
+      - training.l1_ratio
+      - training.random_state
+    outs:
+      - models/model.joblib
+
+  evaluate_model:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/model.joblib
+      - data/processed/test.csv
+    metrics:
+      - scores.json:
+          cache: false
