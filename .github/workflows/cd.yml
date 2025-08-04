@@ -1,0 +1,59 @@
+name: CD-Pipeline
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  train-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v3
+        with:
+          python-version: '3.9'
+      
+      # Step 1: Install DVC and Python dependencies
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install dvc[s3] # Or your specific remote
+          
+      # Step 2: Configure DVC with credentials for your remote
+      # This part is crucial and depends on your cloud provider.
+      # For S3, you'd configure AWS credentials.
+      # For our local remote example, this is tricky. For a real project,
+      # you'd use a cloud like S3/GCS and store secrets in GitHub.
+      # Example for S3:
+      # - name: Configure AWS Credentials
+      #   uses: aws-actions/configure-aws-credentials@v1
+      #   with:
+      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      #     aws-region: us-east-1
+
+      # Step 3: Pull data from DVC remote
+      - name: Pull DVC data
+        env:
+          # This command ensures DVC uses your configured remote
+          DVC_REMOTE: myremote 
+        run: dvc pull -r myremote
+
+      # Step 4: Reproduce the pipeline
+      - name: Reproduce DVC pipeline
+        run: dvc repro
+
+      # Step 5: Push newly generated model/data to DVC remote
+      - name: Push to DVC remote
+        env:
+          DVC_REMOTE: myremote
+        run: dvc push -r myremote
+        
+      # Step 6: Commit dvc.lock and metrics back to Git
+      - name: Commit DVC lock file and metrics
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add dvc.lock scores.json
+          git commit -m "Update DVC lock and metrics [skip ci]"
+          git push
